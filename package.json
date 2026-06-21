@@ -1,10 +1,10 @@
 {
-  "name": "vertical-video-editing-skill",
+  "name": "vertical-video-editing-skills",
   "version": "1.0.0",
   "description": "A Claude Code / Claude Agent skill that turns a script + talking-head media + assets into a polished, creator-grade vertical (9:16) short rendered with HyperFrames — editorial look, A-roll/B-roll cutting, eased camera moves, themed motion graphics, layered SFX, and a render verification gate.",
   "type": "module",
   "bin": {
-    "vertical-video-editing-skill": "bin/install.mjs"
+    "vertical-video-editing-skills": "bin/install.mjs"
   },
   "scripts": {
     "install-skill": "node bin/install.mjs",
@@ -39,14 +39,14 @@
   "engines": {
     "node": ">=16"
   },
-  "author": "adriiita",
+  "author": "nopefallacy",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/adriiita/vertical-video-editing-skill.git"
+    "url": "git+https://github.com/nopefallacy/vertical-video-editing-skills.git"
   },
-  "homepage": "https://github.com/adriiita/vertical-video-editing-skill#readme",
+  "homepage": "https://github.com/nopefallacy/vertical-video-editing-skills#readme",
   "bugs": {
-    "url": "https://github.com/adriiita/vertical-video-editing-skill/issues"
+    "url": "https://github.com/nopefallacy/vertical-video-editing-skills/issues"
   }
 }
