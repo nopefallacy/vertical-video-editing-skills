@@ -24,7 +24,7 @@ Use the **hyperframes** docs (`npx hyperframes docs`) for API/feature reference 
 
 ## Requirements
 
-- **HyperFrames** — the rendering engine, run via `npx hyperframes`. This skill is the editing standard *on top of* HyperFrames; it does not replace it.
+- **HyperFrames** — the rendering engine, run via `npx hyperframes`. This skill is the editing standard *on top of* HyperFrames; it does not replace it. **Install it pinned** (`npm install --save-exact hyperframes@<version>`) in the project before step 1, so every `npx hyperframes` call below resolves to that local, pinned binary instead of pulling whatever is latest from npm. On first run HyperFrames downloads a Chromium binary, native modules (`onnxruntime-node`, `sharp`) and remote scaffolding templates — if the user has not authorised that, ask before proceeding. A clean install also reports 5 npm advisories (4 high) that `npm audit fix` cannot reach; step 4a below clears them.
 - **Node.js** (for `npx` and the verification script).
 - **ffmpeg / ffprobe** on PATH — for SFX synthesis, audio mixing, and render verification.
 - A **style pack** under `styles/<style>/FRAME.md` (this skill ships `vibe-life` as a worked example and `_template` as a starting point — see `styles/README.md`).
@@ -93,6 +93,10 @@ Derive the visual identity from the style pack first — colors, type, motion pe
 2. **Theme from the style pack.** Read `styles/<style>/FRAME.md`. Produce the concrete design spec: palette tokens, local `@font-face` declarations, motion personality, graphic language. (See "style-theming".)
 3. **Reconcile asset coverage.** Cross-reference your asset manifest: which beats are covered by gathered media, which are `build-in-editor` (yours to build as motion graphics), which are `alternate` swaps. Never put placeholder/unlicensed media in a final render — flag gaps in the report.
 4. **`npx hyperframes init edit`.** Scaffold first. Then add `fonts/` (local woff2 subsets), `assets/sfx/`, `compositions/`.
+4a. **Harden the scaffold before building (do this every time — `init` regenerates it).**
+   - Add `overrides` to the project `package.json` and re-run `npm install`, so the engine's known advisories are cleared: `{"@hono/node-server": "^2.0.5", "adm-zip": "^0.6.0", "sharp": "^0.35.0"}`. Confirm with `npm audit` → 0 vulnerabilities. These are compatible; a full `check` + `render` + gate run passes with them.
+   - Replace the CDN GSAP tag the scaffold writes (`<script src="https://cdn.jsdelivr.net/...">`, no SRI) with a vendored local copy: `npm install --save-exact gsap@3.14.2`, copy `node_modules/gsap/dist/gsap.min.js` to `edit/vendor/`, and point the tag at `vendor/gsap.min.js`. Rule 4 above requires no network fetches; the stock scaffold violates it.
+   - Verify: `grep -c 'http' edit/index.html` must be 0 before you render.
 5. **Build the edit beat-by-beat** in `index.html` (and sub-compositions for length). Apply the editing grammar: engineered hook, A-roll/B-roll cover, non-metronomic cuts, split-screens, eased camera moves, kinetic text, themed MGs, logo animation. Animate child wrappers, never the `.clip`.
 6. **Author SFX + master audio.** Synthesize rights-free SFX with ffmpeg (`anoisesrc`/`aevalsrc`/`sine`) or use cleared assets; mix VO + SFX into one master track. (See "sfx-and-audio".)
 7. **Preview and inspect.** `npx hyperframes preview` in background; open in the browser; screenshot key beats; confirm pacing, layout, text timing, and motion smoothness. Fix before rendering.
@@ -118,7 +122,7 @@ node scripts/verify-render.mjs <file>.mp4 --duration 12 --tolerance 0.5
 If a beat needs an asset your `assets/` doesn't have:
 
 1. Check the manifest for `alternate` or `build-in-editor` rows first — custom motion-graphic beats are **yours to build**, not a blocker.
-2. If it is genuinely missing and quick to fetch lawfully and directly, fetch it yourself and record provenance in `edit-report.md`.
+2. If it is genuinely missing and quick to fetch lawfully and directly, **ask the user first** — name the exact source URL and the licence, get an explicit go-ahead, then fetch it and record provenance in `edit-report.md`. Never download media from an arbitrary source on your own initiative, and never fetch anything outside the specific asset the beat needs.
 3. Otherwise list the exact beat/timestamp, the asset need, and the intended edit action in the report, ask the user to supply it, and continue on beats you can finish. Never render a placeholder you can't license.
 
 ## Verification (required before handoff)

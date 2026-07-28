@@ -3,7 +3,7 @@
 > **Turn a script + talking-head footage into a polished, creator-grade vertical (9:16) short — automatically.** A [Claude Code](https://claude.com/claude-code) / Claude Agent **skill** that edits short-form video the way a senior editor would: engineered hooks, A‑roll/B‑roll cutting, eased camera moves, an editorial design system, layered SFX, and a render verification gate — rendered with [HyperFrames](https://www.npmjs.com/package/hyperframes).
 
 <p align="center">
-  <code>npx vertical-video-editing-skill</code>
+  <code>npx vertical-video-editing-skills</code>
 </p>
 
 <p align="center">
@@ -39,7 +39,7 @@ It does **not** reinvent rendering. It rides on top of **HyperFrames** (an HTML 
 - 🎨 **Pluggable visual styles** — a `FRAME.md` design-token system. Ship your brand's colors, fonts, and components once; the editor themes every video from it. **Add your own styles** in seconds.
 - ✅ **Render verification gate** — a bundled `verify-render.mjs` script asserts 9:16 dimensions, duration, h264/yuv420p, and audio presence with `ffprobe`. "Looks fine in preview" becomes a hard, scriptable pass/fail.
 - 📋 **Auto handoff report** — every edit produces an `edit-report.md`: beat-by-beat decisions, assets used, SFX, and verification evidence.
-- 📦 **One-command install** — `npx vertical-video-editing-skill` drops it into your Claude skills folder.
+- 📦 **One-command install** — `npx vertical-video-editing-skills` drops it into your Claude skills folder.
 
 ---
 
@@ -49,23 +49,83 @@ It does **not** reinvent rendering. It rides on top of **HyperFrames** (an HTML 
 
 ```sh
 # Global / user-level (installs to ~/.claude/skills/video-editing)
-npx vertical-video-editing-skill
+npx vertical-video-editing-skills
 
 # …or into the current project only (./.claude/skills/video-editing)
-npx vertical-video-editing-skill --project
+npx vertical-video-editing-skills --project
 
 # …or a custom skills directory
-npx vertical-video-editing-skill --dir /path/to/skills
+npx vertical-video-editing-skills --dir /path/to/skills
 ```
 
 Re-run with `--force` to overwrite an existing install. Restart / reload Claude Code afterward so it picks up the skill.
 
-### 2. Make sure the engines are present
+### 2. Install the engines — pinned
+
+Install HyperFrames into your video project at a **pinned version** rather than
+letting every `npx hyperframes` call resolve to whatever is latest on npm. `npx`
+prefers a locally installed binary, so this one step pins every later step of the
+workflow:
 
 ```sh
-npx hyperframes --version   # the rendering engine
-ffmpeg -version             # for SFX, audio mixing, and verification
+cd your-project
+npm install --save-exact hyperframes@0.7.78   # the rendering engine, pinned
+npx hyperframes --version                     # now resolves to the local, pinned copy
+ffmpeg -version                               # for SFX, audio mixing, and verification
 ```
+
+Bump that version deliberately (and re-check the lockfile) instead of drifting
+silently. Note what HyperFrames pulls in on first run: a **Chromium binary**
+(`@puppeteer/browsers`), **native modules** (`onnxruntime-node`, `sharp`), and
+**remote scaffolding templates** (`giget`). Run the workflow in a dedicated
+project directory, not in a system or home root.
+
+#### Patch the engine's advisories
+
+A clean `hyperframes@0.7.78` install reports **5 advisories (4 high)** and npm
+says no fix is available, because the fixed releases sit outside the ranges
+HyperFrames declares. They are reachable with `overrides`. Add this to your
+project's `package.json` and re-run `npm install`:
+
+```jsonc
+"overrides": {
+  "@hono/node-server": "^2.0.5",
+  "adm-zip": "^0.6.0",
+  "sharp": "^0.35.0"
+}
+```
+
+That takes `npm audit` to **0 vulnerabilities** (hono 2.0.12, adm-zip 0.6.0,
+sharp 0.35.3; `onnxruntime-node` stops inheriting the adm-zip advisory) with no
+loss of function — verified by a full `check` + `render` + gate run. The
+`@hono/node-server` one matters most on Windows: it is a `serve-static` path
+traversal via encoded backslash, and `hyperframes preview` is exactly that
+server.
+
+#### Drop the CDN dependency
+
+`hyperframes init` scaffolds `index.html` with GSAP loaded from
+`cdn.jsdelivr.net` and **no `integrity` attribute** — remote JS executed inside
+the render browser, which also contradicts this skill's own "no network fetches,
+renders must be reproducible" rule. Vendor it instead:
+
+```sh
+npm install --save-exact gsap@3.14.2
+mkdir -p edit/vendor && cp node_modules/gsap/dist/gsap.min.js edit/vendor/
+```
+
+…then replace the CDN `<script src="https://cdn.jsdelivr.net/…">` in
+`edit/index.html` with `<script src="vendor/gsap.min.js"></script>`. Renders are
+then fully offline and byte-comparable to the CDN build.
+
+#### Telemetry
+
+HyperFrames collects usage data by default and links it to your HeyGen account
+if you sign in. `hyperframes telemetry disable` reports success but does not
+appear to persist — it writes no config file, and `telemetry status` still
+reports `enabled` afterwards, with or without the documented env var. Treat
+`HYPERFRAMES_NO_TELEMETRY=1` as the mitigation and block at the network layer if
+it matters to you.
 
 ### 3. Hand the agent your inputs and ask for a short
 
@@ -139,7 +199,7 @@ Then tell the agent to **"theme from `styles/my-brand/FRAME.md`."** See [`styles
 ## 📁 Repo structure
 
 ```
-vertical-video-editing-skill/
+vertical-video-editing-skills/
 ├── README.md                       ← you are here
 ├── package.json                    ← npx installer + metadata
 ├── bin/install.mjs                 ← copies the skill into your Claude skills dir
@@ -168,7 +228,7 @@ The pacing and hook grammar are written for vertical short-form first (the defau
 The skill is a structured `SKILL.md` standard. It's designed for Claude Code / Claude Agents, but the reference material (editorial patterns, camera-move physics, SFX recipes, the verification script) is useful to any editor or pipeline.
 
 **How do I update it?**
-Re-run `npx vertical-video-editing-skill --force`.
+Re-run `npx vertical-video-editing-skills --force`.
 
 **How do I uninstall?**
 Delete the installed folder, e.g. `rm -rf ~/.claude/skills/video-editing`.
