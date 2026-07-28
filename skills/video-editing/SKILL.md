@@ -24,7 +24,7 @@ Use the **hyperframes** docs (`npx hyperframes docs`) for API/feature reference 
 
 ## Requirements
 
-- **HyperFrames** — the rendering engine, run via `npx hyperframes`. This skill is the editing standard *on top of* HyperFrames; it does not replace it.
+- **HyperFrames** — the rendering engine, run via `npx hyperframes`. This skill is the editing standard *on top of* HyperFrames; it does not replace it. **Install it pinned** (`npm install --save-exact hyperframes@<version>`) in the project before step 1, so every `npx hyperframes` call below resolves to that local, pinned binary instead of pulling whatever is latest from npm. On first run HyperFrames downloads a Chromium binary, native modules (`onnxruntime-node`, `sharp`) and remote scaffolding templates — if the user has not authorised that, ask before proceeding.
 - **Node.js** (for `npx` and the verification script).
 - **ffmpeg / ffprobe** on PATH — for SFX synthesis, audio mixing, and render verification.
 - A **style pack** under `styles/<style>/FRAME.md` (this skill ships `vibe-life` as a worked example and `_template` as a starting point — see `styles/README.md`).
@@ -118,7 +118,7 @@ node scripts/verify-render.mjs <file>.mp4 --duration 12 --tolerance 0.5
 If a beat needs an asset your `assets/` doesn't have:
 
 1. Check the manifest for `alternate` or `build-in-editor` rows first — custom motion-graphic beats are **yours to build**, not a blocker.
-2. If it is genuinely missing and quick to fetch lawfully and directly, fetch it yourself and record provenance in `edit-report.md`.
+2. If it is genuinely missing and quick to fetch lawfully and directly, **ask the user first** — name the exact source URL and the licence, get an explicit go-ahead, then fetch it and record provenance in `edit-report.md`. Never download media from an arbitrary source on your own initiative, and never fetch anything outside the specific asset the beat needs.
 3. Otherwise list the exact beat/timestamp, the asset need, and the intended edit action in the report, ask the user to supply it, and continue on beats you can finish. Never render a placeholder you can't license.
 
 ## Verification (required before handoff)

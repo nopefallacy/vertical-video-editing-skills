@@ -1,13 +1,13 @@
 #!/usr/bin/env node
-// install.mjs — installer for the vertical-video-editing-skill.
+// install.mjs — installer for the vertical-video-editing-skills.
 //
 // Copies the bundled `skills/video-editing/` into a Claude Code skills
 // directory so the skill becomes available to Claude.
 //
-//   npx vertical-video-editing-skill            # install to ~/.claude/skills (user/global)
-//   npx vertical-video-editing-skill --project  # install to ./.claude/skills (this project)
-//   npx vertical-video-editing-skill --dir PATH # install into PATH/video-editing
-//   npx vertical-video-editing-skill --force    # overwrite an existing install
+//   npx vertical-video-editing-skills            # install to ~/.claude/skills (user/global)
+//   npx vertical-video-editing-skills --project  # install to ./.claude/skills (this project)
+//   npx vertical-video-editing-skills --dir PATH # install into PATH/video-editing
+//   npx vertical-video-editing-skills --force    # overwrite an existing install
 //
 // No dependencies — Node 16+ only.
 
@@ -27,7 +27,13 @@ function parseArgs(argv) {
     const a = argv[i];
     if (a === "--force" || a === "-f") o.force = true;
     else if (a === "--project" || a === "-p") o.project = true;
-    else if (a === "--dir") o.dir = argv[++i];
+    else if (a === "--dir") {
+      o.dir = argv[++i];
+      if (!o.dir || o.dir.startsWith("-")) {
+        console.error("✗ --dir requires a path argument.");
+        process.exit(2);
+      }
+    }
     else if (a === "--help" || a === "-h") o.help = true;
   }
   return o;
@@ -35,10 +41,10 @@ function parseArgs(argv) {
 
 function help() {
   console.log(`
-vertical-video-editing-skill — installer
+vertical-video-editing-skills — installer
 
 Usage:
-  npx vertical-video-editing-skill [options]
+  npx vertical-video-editing-skills [options]
 
 Options:
   -p, --project    Install into ./.claude/skills (current project)
@@ -81,6 +87,17 @@ function main() {
       );
       process.exit(1);
     }
+    // --force must only ever delete a previous install of *this* skill. Without
+    // this check a mistyped --dir turns `--force` into a recursive delete of any
+    // directory that happens to be named `video-editing`.
+    if (!existsSync(join(dest, "SKILL.md"))) {
+      console.error(
+        `✗ Refusing to --force overwrite ${dest}\n` +
+          `  It does not look like a previous ${SKILL_NAME} install (no SKILL.md inside).\n` +
+          `  Delete it yourself if you really meant to replace it.`
+      );
+      process.exit(1);
+    }
     rmSync(dest, { recursive: true, force: true });
   }
 
@@ -93,7 +110,9 @@ function main() {
 
 Next steps:
   • Restart Claude Code (or reload skills) so it picks up the new skill.
-  • Make sure HyperFrames + ffmpeg are available: \`npx hyperframes --version\`, \`ffmpeg -version\`.
+  • Install the engines, pinned, in your video project:
+      \`npm install --save-exact hyperframes@0.7.78\`  (so \`npx hyperframes\` stays on a known version)
+      \`ffmpeg -version\`  (for SFX, audio mixing, and verification)
   • Add your own visual style under ${dest}/styles/ (copy _template).
 
 Use it by giving Claude a script + media and asking for a finished 9:16 short.
