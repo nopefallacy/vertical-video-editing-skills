@@ -80,6 +80,53 @@ silently. Note what HyperFrames pulls in on first run: a **Chromium binary**
 **remote scaffolding templates** (`giget`). Run the workflow in a dedicated
 project directory, not in a system or home root.
 
+#### Patch the engine's advisories
+
+A clean `hyperframes@0.7.78` install reports **5 advisories (4 high)** and npm
+says no fix is available, because the fixed releases sit outside the ranges
+HyperFrames declares. They are reachable with `overrides`. Add this to your
+project's `package.json` and re-run `npm install`:
+
+```jsonc
+"overrides": {
+  "@hono/node-server": "^2.0.5",
+  "adm-zip": "^0.6.0",
+  "sharp": "^0.35.0"
+}
+```
+
+That takes `npm audit` to **0 vulnerabilities** (hono 2.0.12, adm-zip 0.6.0,
+sharp 0.35.3; `onnxruntime-node` stops inheriting the adm-zip advisory) with no
+loss of function — verified by a full `check` + `render` + gate run. The
+`@hono/node-server` one matters most on Windows: it is a `serve-static` path
+traversal via encoded backslash, and `hyperframes preview` is exactly that
+server.
+
+#### Drop the CDN dependency
+
+`hyperframes init` scaffolds `index.html` with GSAP loaded from
+`cdn.jsdelivr.net` and **no `integrity` attribute** — remote JS executed inside
+the render browser, which also contradicts this skill's own "no network fetches,
+renders must be reproducible" rule. Vendor it instead:
+
+```sh
+npm install --save-exact gsap@3.14.2
+mkdir -p edit/vendor && cp node_modules/gsap/dist/gsap.min.js edit/vendor/
+```
+
+…then replace the CDN `<script src="https://cdn.jsdelivr.net/…">` in
+`edit/index.html` with `<script src="vendor/gsap.min.js"></script>`. Renders are
+then fully offline and byte-comparable to the CDN build.
+
+#### Telemetry
+
+HyperFrames collects usage data by default and links it to your HeyGen account
+if you sign in. `hyperframes telemetry disable` reports success but does not
+appear to persist — it writes no config file, and `telemetry status` still
+reports `enabled` afterwards, with or without the documented env var. Treat
+`HYPERFRAMES_NO_TELEMETRY=1` as the mitigation and block at the network layer if
+it matters to you.
+
 ### 3. Hand the agent your inputs and ask for a short
 
 Point it at a folder like this:
